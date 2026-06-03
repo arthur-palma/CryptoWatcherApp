@@ -3,7 +3,6 @@ import { useNavigation } from '@react-navigation/native';
 import { useContext, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -14,6 +13,7 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import Toast from 'react-native-toast-message';
 
 import { AuthContext } from '../../contexts/AuthContext';
 import {
@@ -38,7 +38,12 @@ export default function Login() {
 
   async function handleLogin() {
     if(!email || !password) {
-      Alert.alert("Atenção", "Por favor, preencha e-mail e senha.");
+      Toast.show({
+        type: 'info',
+        text1: 'Atenção',
+        text2: 'Por favor, preencha e-mail e senha.',
+        position: 'top'
+      });
       return;
     }
     setLoading(true);
@@ -46,7 +51,12 @@ export default function Login() {
       await signIn(email, password);
     } catch (error) {
       const errorMessage = error.response?.data?.message || "Falha na autenticação.";
-      Alert.alert("Erro", errorMessage);
+      Toast.show({
+        type: 'error',
+        text1: 'Erro no Login',
+        text2: errorMessage,
+        position: 'top'
+      });
     } finally {
       setLoading(false);
     }
@@ -104,7 +114,10 @@ export default function Login() {
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity style={forgotPasswordBtn} onPress={() => Alert.alert("TODO", "Implementar recuperação")}>
+          <TouchableOpacity 
+            style={forgotPasswordBtn} 
+            onPress={() => navigation.navigate('PasswordRecover')}
+          >
             <Text style={forgotPasswordText}>Esqueceu a senha?</Text>
           </TouchableOpacity>
 

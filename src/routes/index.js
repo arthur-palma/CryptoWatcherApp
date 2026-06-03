@@ -5,6 +5,7 @@ import { AuthContext } from '../contexts/AuthContext';
 
 import Dashboard from '../screens/Dashboard';
 import Login from '../screens/Login';
+import PasswordRecover from '../screens/PasswordRecover/PasswordRecover';
 import Register from '../screens/Register';
 
 const Stack = createNativeStackNavigator();
@@ -28,6 +29,7 @@ export default function Routes() {
         <>
           <Stack.Screen name="Login" component={Login} />
           <Stack.Screen name="Register" component={Register} />
+          <Stack.Screen name="PasswordRecover" component={PasswordRecover} />
         </>
       )}
     </Stack.Navigator>

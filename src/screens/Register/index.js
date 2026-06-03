@@ -3,7 +3,6 @@ import { useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -13,6 +12,7 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import Toast from 'react-native-toast-message';
 
 import api from '../../services/api';
 import {
@@ -43,24 +43,44 @@ export default function Register() {
 
   async function handleRegister() {
     if (!name || !email || !password) {
-      Alert.alert("Atenção", "Preencha todos os campos");
+      Toast.show({
+        type: 'info',
+        text1: 'Atenção',
+        text2: 'Preencha todos os campos',
+        position: 'top'
+      });
       return;
     }
     
     if (!agreedToTerms) {
-        Alert.alert("Atenção", "Você precisa concordar com os Termos de Uso.");
+        Toast.show({
+          type: 'info',
+          text1: 'Atenção',
+          text2: 'Você precisa concordar com os Termos de Uso.',
+          position: 'top'
+        });
         return;
     }
 
     setLoading(true);
     try {
       await api.post('/auth/register', { name, email, password });
-      Alert.alert("Sucesso", "Conta criada! Faça login agora.");
+      Toast.show({
+        type: 'success',
+        text1: 'Sucesso',
+        text2: 'Conta criada! Faça login agora.',
+        position: 'top'
+      });
       navigation.goBack();
     } catch (error) {
       const msg = error.response?.data?.message || "Erro ao criar conta.";
-      const titleErr = error.response?.data?.title || "Erro";
-      Alert.alert(titleErr, msg);
+      const titleErr = error.response?.data?.title || "Erro no Cadastro";
+      Toast.show({
+        type: 'error',
+        text1: titleErr,
+        text2: msg,
+        position: 'top'
+      });
     } finally {
       setLoading(false);
     }

@@ -1,11 +1,13 @@
 import { Feather } from '@expo/vector-icons';
 import { useContext, useEffect, useState } from 'react';
-import { Alert, RefreshControl, StatusBar, Text, TouchableOpacity, View } from 'react-native';
+import { RefreshControl, StatusBar, Text, TouchableOpacity, View } from 'react-native';
 import DraggableFlatList from 'react-native-draggable-flatlist';
 import { FlatList as GestureFlatList, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Toast from 'react-native-toast-message';
 
-import AlertCard from '../../components/AlertCard';
-import CreateAlertModal from '../../components/CreateAlertModal';
+import AlertCard from '../../components/AlertCard/AlertCard';
+import CreateAlertModal from '../../components/CreateAlertModal/CreateAlertModal';
+import { Alert } from '../../components/CustomAlert/CustomAlert';
 import { AuthContext } from '../../contexts/AuthContext';
 import api from '../../services/api';
 import {
@@ -38,7 +40,7 @@ export default function Dashboard() {
   const [prices, setPrices] = useState({});
   const [tickerData, setTickerData] = useState([]); 
   const [refreshing, setRefreshing] = useState(false);
-  const [modalVisible, setModalVisible] = useState(false);
+  const [createModalVisible, setCreateModalVisible] = useState(false);
 
   async function fetchCurrentPrices(alertsList) {
     if (!alertsList || alertsList.length === 0) return;
@@ -76,7 +78,14 @@ export default function Dashboard() {
       const activeAlerts = response.data.filter(a => a.active !== false); 
       setAlerts(activeAlerts);
       fetchCurrentPrices(activeAlerts);
-    } catch (error) { Alert.alert("Erro", "Falha ao carregar dados."); } 
+    } catch (error) { 
+      Toast.show({
+        type: 'error',
+        text1: 'Erro',
+        text2: 'Falha ao carregar os dados.',
+        position: 'top'
+      });
+    } 
     finally { setRefreshing(false); }
   }
 
@@ -87,7 +96,12 @@ export default function Dashboard() {
       ));
       await api.patch(`/alerts/pause/${id}`);
     } catch (error) {
-      Alert.alert("Erro", "Não foi possível atualizar o status.");
+      Toast.show({
+        type: 'error',
+        text1: 'Erro',
+        text2: 'Não foi possível atualizar o status.',
+        position: 'top'
+      });
       loadAlerts(); 
     }
   }
@@ -96,9 +110,36 @@ export default function Dashboard() {
     try {
       setAlerts(prev => prev.filter(alert => alert.id !== id));
       await api.patch(`/alerts/disable/${id}`);
+      Toast.show({
+        type: 'success',
+        text1: 'Sucesso',
+        text2: 'Alerta removido.',
+        position: 'top'
+      });
     } catch (error) {
-      Alert.alert("Erro", "Erro ao desativar alerta.");
+      Toast.show({
+        type: 'error',
+        text1: 'Erro',
+        text2: 'Erro ao desativar alerta.',
+        position: 'top'
+      });
       loadAlerts(); 
+    }
+  }
+
+  async function handleUpdateAlert(id, data) {
+    try {
+      await api.put(`/alerts/${id}`, {
+        operation: data.operation,
+        targetPrice: data.targetPrice
+      });
+      setAlerts(prev => prev.map(alert => 
+        alert.id === id 
+          ? { ...alert, operation: data.operation, targetPrice: data.targetPrice } 
+          : alert
+      ));
+    } catch (error) {
+      throw error;
     }
   }
 
@@ -117,7 +158,7 @@ export default function Dashboard() {
     );
   }
 
-  function handleSuccessCreate() { loadAlerts(); }
+  function handleSuccessOperation() { loadAlerts(); }
   
   useEffect(() => { loadAlerts(); }, []);
 
@@ -177,7 +218,8 @@ export default function Dashboard() {
               <AlertCard 
                 item={item} 
                 onTogglePause={handleTogglePause} 
-                onDelete={confirmDelete} 
+                onDelete={confirmDelete}
+                onUpdate={handleUpdateAlert}
                 currentPrice={prices[item.crypto]}
                 drag={drag}
                 isActive={isActive}
@@ -197,7 +239,7 @@ export default function Dashboard() {
           />
         </View>
 
-        <TouchableOpacity style={fab} onPress={() => setModalVisible(true)} activeOpacity={0.8}>
+        <TouchableOpacity style={fab} onPress={() => setCreateModalVisible(true)} activeOpacity={0.8}>
           <Feather name="plus" size={32} color={COLORS.textPrimary} />
         </TouchableOpacity>
 
@@ -206,12 +248,17 @@ export default function Dashboard() {
             <Feather name="home" size={24} color={COLORS.primary} />
             <Text style={[navText, navTextActive]}>Home</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={navItem} onPress={() => Alert.alert("Navegar", "Ir para Pesquisar")} activeOpacity={0.7}>
+          <TouchableOpacity style={navItem} onPress={() => Toast.show({ type: 'info', text1: 'Em breve', text2: 'Funcionalidade em desenvolvimento', position: 'bottom' })} activeOpacity={0.7}>
             <Feather name="search" size={24} color={COLORS.textSecondary} />
             <Text style={navText}>Pesquisar</Text>
           </TouchableOpacity>
         </View>
-        <CreateAlertModal visible={modalVisible} onClose={() => setModalVisible(false)} onSuccess={handleSuccessCreate}/>
+
+        <CreateAlertModal 
+          visible={createModalVisible} 
+          onClose={() => setCreateModalVisible(false)} 
+          onSuccess={handleSuccessOperation}
+        />
       </View>
     </GestureHandlerRootView>
   );
